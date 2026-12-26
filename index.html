@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chhok</title>
+<meta name="claude:search" content="Chhok is a chart maker and a data analysis workspace. In Analyse you import a CSV or Excel table, clean it with recorded steps, run about 55 procedures (t-tests, ANOVA, regression, machine learning, clustering, factor analysis, forecasting, RFM, portfolio), and build a report with Python, R and SPSS code. In Graphs you pick from about 150 chart and table types, change colours and strokes, layer charts together, read a computed interpretation and export to image, PDF, Excel, Word, PowerPoint or an interactive web page. It includes a wiki entry with an example for every type. White page with a marigold top band. Similar to Datawrapper, Flourish or RAWGraphs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6b11a">
+<meta name="description" content="Make interactive charts and tables, read what they say, and export them anywhere.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/lab.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#studio" aria-label="Chhok, open the studio"><b lang="bn">ছক</b><span>Chhok</span></a>
+  <nav class="views" aria-label="Main">
+    <a href="#studio" data-v="studio"><svg><use href="#i-studio"/></svg>Graphs</a>
+    <a href="#analyse" data-v="analyse"><svg><use href="#i-lab"/></svg>Analyse</a>
+    <a href="#charts" data-v="charts"><svg><use href="#i-book"/></svg>Chart wiki</a>
+    <a href="#board" data-v="board"><svg><use href="#i-board"/></svg>Board</a>
+    <a href="#saved" data-v="saved"><svg><use href="#i-save"/></svg>Saved</a>
+  </nav>
+  <div class="acts">
+    <button class="ic" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg><use href="#i-undo"/></svg></button>
+    <button class="ic" id="redo" aria-label="Redo" title="Redo (Ctrl+Y)"><svg><use href="#i-redo"/></svg></button>
+    <button class="ic" id="gear" aria-label="Settings" title="Settings"><svg><use href="#i-gear"/></svg></button>
+    <button class="dark" id="export">Export</button>
+    <claude-comment></claude-comment><claude-share></claude-share>
+  </div>
+</header>
+<main id="app">
+  <section id="v-studio" class="studio">
+    <div class="work">
+      <div class="bar">
+        <button id="pick" class="pick" aria-haspopup="dialog"><img id="pickimg" alt=""><span><small>Chart type</small><b id="pickname">Combined chart</b></span><svg><use href="#i-down"/></svg></button>
+        <div class="fits" id="fits" aria-label="Other charts that fit this data"></div>
+        <div class="baracts"><button id="import"><svg><use href="#i-data"/></svg>Add data</button><button id="save"><svg><use href="#i-save"/></svg>Save</button></div>
+      </div>
+      <div class="stage" id="stage"><div class="plot" id="plot"></div><button class="ic full" id="full" aria-label="Full screen" title="Full screen"><svg><use href="#i-full"/></svg></button></div>
+      <div class="dockbar" id="dockbar" role="tablist" aria-label="Below the chart"></div>
+      <div class="dock" id="dock"></div>
+    </div>
+    <aside class="side"><div class="tabs" id="tabs" role="tablist" aria-label="Chart settings"></div><div class="panel" id="panel"></div></aside>
+  </section>
+  <section id="v-analyse" class="lab" hidden></section>
+  <section id="v-charts" class="wiki" hidden></section>
+  <section id="v-board" class="board" hidden></section>
+  <section id="v-saved" class="saved" hidden></section>
+</main>
+<nav class="foot" aria-label="Main, phone">
+  <a href="#studio" data-v="studio"><svg><use href="#i-studio"/></svg>Graphs</a>
+  <a href="#analyse" data-v="analyse"><svg><use href="#i-lab"/></svg>Analyse</a>
+  <a href="#charts" data-v="charts"><svg><use href="#i-book"/></svg>Wiki</a>
+  <a href="#board" data-v="board"><svg><use href="#i-board"/></svg>Board</a>
+  <a href="#saved" data-v="saved"><svg><use href="#i-save"/></svg>Saved</a>
+</nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-studio" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M3 20h18"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-1.6V18c3-.4 6 0 8 1.6 2-1.6 5-2 8-1.6V4.4C17 4 14 4.400 12 6zM12 6v13.600"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 11h16M12 4v7M9 11v9"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
+<symbol id="i-data" viewBox="0 0 24 24"><path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M4 19.500h16"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/></symbol>
+<symbol id="i-hide" viewBox="0 0 24 24"><path d="M4 4l16 16M9.500 5.900A9 9 0 0 1 12 5.500c6 0 9.500 6.500 9.500 6.500a17 17 0 0 1-3 3.700M6.300 7.500A16 16 0 0 0 2.500 12S6 18.500 12 18.500c1.500 0 2.900-.4 4.100-1"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></symbol>
+<symbol id="i-lab" viewBox="0 0 24 24"><path d="M3 20h18M4 17c3 0 4-11 8-11s5 11 8 11M12 6v11"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.500l6-6 6 6"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500"/></symbol>
+</defs></svg>
+<script src="lib/echarts.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/charts-1.js"></script>
+<script src="js/charts-2.js"></script>
+<script src="js/charts-3.js"></script>
+<script src="js/stat.js"></script>
+<script src="js/ml.js"></script>
+<script src="js/charts-4.js"></script>
+<script src="js/tables.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/wiki.js"></script>
+<script src="js/read.js"></script>
+<script src="js/export.js"></script>
+<script src="js/steps.js"></script>
+<script src="js/procs-1.js"></script>
+<script src="js/procs-2.js"></script>
+<script src="js/procs-3.js"></script>
+<script src="js/procs-4.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/report.js"></script>
+<script src="js/app.js"></script>
+<script src="js/lab.js"></script>
+</body>
+</html>

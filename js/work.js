@@ -1,0 +1,4 @@
+/* Runs analyses off the main thread, so the page stays responsive while a model trains. */
+importScripts('core.js', 'stat.js', 'ml.js', 'steps.js', 'procs-1.js', 'procs-2.js', 'procs-3.js', 'procs-4.js');
+let D = null; const asks = new Map();
+onmessage = e => { const { id, op, a } = e.data; try { let r; if (op === 'load') { D = new CK.Frame(a.cols, a.rows, a.ids, a.types); r = true; } else if (op === 'run') { r = CK.run(a.id, D, a.v); if (r.ask) { asks.set(id, r.ask.f); if (asks.size > 12) asks.delete(asks.keys().next().value); r.ask = { fields: r.ask.fields }; } r.job = id; } else if (op === 'ask') r = asks.get(a.job)(k => a.vals[k]); else if (op === 'problems') { const p = CK.problems(D); r = { list: [...p], miss: p.miss }; } postMessage({ id, r }); } catch (x) { postMessage({ id, err: x.message || String(x) }); } };
