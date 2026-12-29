@@ -1,6 +1,6 @@
 # Chhok
 
-A data analysis workspace (55 procedures, recorded cleaning steps, reports, code) and a graph studio (133 charts, 18 tables, a wiki, a computed interpretation, exports). Plain HTML, CSS and JavaScript: no build step, no server, no account.
+A data analysis workspace (55 procedures, recorded cleaning steps, reports, code) and a graph studio (133 charts, 18 tables, an editing mode, small graphs inside graphs, a wiki, a computed interpretation, exports) and a Tables page with pivots and 12 other kinds of table. Plain HTML, CSS and JavaScript: no build step, no server, no account.
 
 ## Put it online
 
@@ -8,21 +8,26 @@ Upload this whole folder to Vercel, Netlify, GitHub Pages or any web host. On Ve
 
 To run it on your own computer, open a terminal in this folder and run `python -m http.server 8000`, then visit http://localhost:8000. Opening `index.html` by double-click does not work, because browsers block maps and exports from loading that way.
 
-## Change the name
+## Change the name, menus and first look
 
-Press the settings button in the top bar. The name, mark and colours are kept in the browser you set them in. To change them for everyone who opens your site, edit `DEF` at the top of `js/settings.js`. For the name under the installed icon on a phone, edit `name` and `short_name` in `manifest.json`.
+Open `app.config.js` in any text editor. It holds the name, the sign before it, the line under it, what each menu is called and in which order, and the theme and colours a first-time visitor sees. Save it and upload that one file. For the name under the installed icon on a phone, also edit `name` and `short_name` in `manifest.json`.
+
+Each visitor can change the theme, light or dark, colours, glass blur, corners and spacing for themselves under Settings. The name is not there.
 
 ## What each file does
 
 | File | What is in it |
 |---|---|
 | `index.html` | Page frame and icons |
+| `app.config.js` | Name, menus and first-visit look. The file to edit |
 | `css/app.css` | All of the look, for desktop and phone |
-| `css/lab.css` | The look of the Analyse workspace |
+| `css/lab.css` | The look of My Data, Analyze, Graph, Tables and Report |
+| `css/edit.css` | The look of the editing mode |
 | `css/fonts.css`, `fonts/` | Anek, Latin and Bangla |
 | `js/core.js` | Numbers, statistics, palettes, matching columns to charts |
-| `js/settings.js` | Name, mark, colours and defaults for new charts |
+| `js/settings.js` | Themes, colours and the settings window |
 | `js/engine.js` | Layout, axes, tooltips, layers, marks on charts |
+| `js/format.js` | Axes, trendlines, error bars, point formats, text and small graphs inside a graph |
 | `js/charts-1.js` | Compare, change over time, parts of a whole |
 | `js/charts-2.js` | Distribution, relationship, flow, single numbers, maps, 3D, words |
 | `js/charts-3.js` | Finance, economics, maths and science |
@@ -33,14 +38,19 @@ Press the settings button in the top bar. The name, mark and colours are kept in
 | `js/read.js` | Interpretation |
 | `js/export.js` | Every export, and reading Excel and CSV files |
 | `js/app.js` | Studio, wiki, board and saved charts |
-| `js/lab.js` | The Analyse workspace |
+| `js/edit.js` | Editing mode: select, drag, scroll, retype, format |
+| `js/menu.js` | Right-click menus and tooltips |
+| `js/gallery.js`, `js/fit.js` | The Graph page, and the check of which graphs fit a table |
+| `js/tabs.js` | The Tables page and pivots |
+| `js/explain.js` | What each statistic means, for tooltips |
+| `js/lab.js` | My Data, Analyze and Report |
 | `js/steps.js` | Cleaning steps and formulas, each with its pandas and R code |
 | `js/stat.js` | Statistics: distributions, tests, regression, factors, time series |
 | `js/ml.js` | Machine learning, clustering, basket rules |
-| `js/procs-1.js` to `procs-4.js` | The list of analyses: describe and compare; predict; patterns and time; business and calculators |
+| `js/procs-1.js` to `procs-5.js` | The list of analyses: describe and compare; predict; patterns and time; business and calculators; levels, one-sided tests and row filters |
 | `js/work.js` | Runs analyses in the background |
 | `js/report.js` | Reports in Word, PDF, PowerPoint, Excel and HTML, and the code page |
-| `js/demo.js` | Example tables for Analyse, all invented |
+| `js/demo.js` | Example tables for My Data, all invented |
 | `maps/` | World, and Bangladesh districts and divisions |
 | `lib/` | Libraries |
 | `thumbs/`, `icons/` | 3D thumbnails and app icons |

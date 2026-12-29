@@ -31,8 +31,10 @@
 
   /* ---- describing a chart to Office ---- */
   const L = i => { let s = ''; for (i++; i; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+  /* Office draws its own charts and knows nothing of these additions, so a graph that has them goes in as a picture. */
+  CK.dressed = d => !!((d.free || []).length || (d.subs || []).length || Object.keys(d.pts || {}).length || d.style.dtable || Object.values(d.ser || {}).some(o => o && (o.trend && o.trend.kind || o.err && o.err.kind)) || d.lay && d.lay.plot || Object.values(d.ax || {}).some(a => a && (a.from !== undefined || a.to !== undefined || a.rev || a.base)));
   CK.native = d => {
-    const T = CK.types[d.type]; if (T.table) return null; let c; try { c = CK.build(CK.withBg(d, '#ffffff'), 900, 560, { still: true }).c; } catch { return null; }
+    const T = CK.types[d.type]; if (T.table || CK.dressed(d)) return null; let c; try { c = CK.build(CK.withBg(d, '#ffffff'), 900, 560, { still: true }).c; } catch { return null; }
     const S = c.S, t = d.type, base = { title: d.title, legend: S.legend, labels: S.labels, xTitle: S.xTitle, yTitle: S.yTitle, y2Title: S.y2Title, min: S.yMin, max: S.yMax, log: S.log, gap: Math.round(S.gap / (100 - S.gap || 1) * 100), grid: S.grid !== 'none', dec: S.dec, pct: S.suf === '%' }, mk = m => ({ bar: 'bar', lollipop: 'bar', line: 'line', smooth: 'line', step: 'line', area: 'area', points: 'line' }[m] || 'bar');
     const cat = (ser, o = {}) => { const cats = o.cats || c.cats; return { ...base, kind: 'cat', cats, group: 'clustered', head: c.map.cat >= 0 ? c.t.cols[c.map.cat] : 'Item', ...o, series: ser.map(s => ({ width: S.width, marker: S.marker !== 'none', ...s })) }; }, std = def => c.ser.map(s => ({ name: s.name, vals: s.vals, color: s.color, mark: mk(s.o.mark || def), smooth: (s.o.mark || def) === 'smooth', dots: s.o.mark === 'points', right: s.o.axis === 'right', width: s.o.width || S.width, dash: s.o.dash || S.dash }));
     const der = () => c.ser.map((s, k) => ({ name: s.name, vals: c.derived.rows.map(r => r[k + 1]), color: s.color, mark: 'line' }));
@@ -166,7 +168,7 @@
 
   /* Everything a self-contained page needs to draw these charts offline. */
   CK.htmlKit = async docs => {
-    const list = [].concat(docs), safe = s => s.replace(/<\/script/gi, '<\\/script'), J = x => JSON.stringify(x).replace(/</g, '\\u003c'), gl = list.some(d => CK.types[d.type].gl), maps = [...new Set(list.map(d => CK.types[d.type].needMap).filter(Boolean))], files = ['lib/echarts.min.js', ...(gl ? ['lib/echarts-gl.min.js'] : []), 'js/core.js', 'js/engine.js', 'js/charts-1.js', 'js/charts-2.js', 'js/charts-3.js', ...(list.some(d => /^(dendrogram|biplot)$/.test(d.type)) ? ['js/stat.js', 'js/ml.js', 'js/charts-4.js'] : []), 'js/tables.js', 'js/read.js'], src = await Promise.all(files.map(text)), mj = {}; for (const m of maps) mj[m] = CK.maps[m] ? CK.maps[m].json : JSON.parse(await text(CK.mapFiles[m])); return { list, fonts: await CK.fontCSS(JSON.stringify(list)), scripts: src.map(s => `<script>${safe(s)}</script>`).join('\n'), maps: mj };
+    const list = [].concat(docs), safe = s => s.replace(/<\/script/gi, '<\\/script'), J = x => JSON.stringify(x).replace(/</g, '\\u003c'), gl = list.some(d => CK.types[d.type].gl), maps = [...new Set(list.map(d => CK.types[d.type].needMap).filter(Boolean))], files = ['lib/echarts.min.js', ...(gl ? ['lib/echarts-gl.min.js'] : []), 'js/core.js', 'js/engine.js', 'js/format.js', 'js/charts-1.js', 'js/charts-2.js', 'js/charts-3.js', ...(list.some(d => /^(dendrogram|biplot)$/.test(d.type)) ? ['js/stat.js', 'js/ml.js', 'js/charts-4.js'] : []), 'js/tables.js', 'js/read.js'], src = await Promise.all(files.map(text)), mj = {}; for (const m of maps) mj[m] = CK.maps[m] ? CK.maps[m].json : JSON.parse(await text(CK.mapFiles[m])); return { list, fonts: await CK.fontCSS(JSON.stringify(list)), scripts: src.map(s => `<script>${safe(s)}</script>`).join('\n'), maps: mj };
   };
   /* ---- a web page that keeps every interaction and works offline ---- */
   CK.toHTML = async (docs, o = {}) => {

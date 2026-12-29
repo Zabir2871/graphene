@@ -123,7 +123,7 @@ CK.fonts = { Anek: "'Anek Bangla','Noto Sans Bengali',system-ui,sans-serif", Geo
 
 /* What each data shape needs. c = labels, n = numbers, * = many, ? = optional. */
 CK.shapes = {
-  cat: { name: 'Categories and values', roles: [['cat', 'Category', 'c', /^(year|month|quarter|date|name|item|category|label)/i], ['vals', 'Values', 'n*']] },
+  cat: { name: 'Categories and values', roles: [['cat', 'Category', 'c', /^(year|month|quarter|date|name|item|category|label)s?\b/i], ['vals', 'Values', 'n*']] },
   xy: { name: 'Pairs of numbers', roles: [['x', 'Across (x)', 'n', /^x$/i], ['y', 'Up (y)', 'n', /^y$/i], ['size', 'Bubble size', 'n?', /size|pop|volume|share/i], ['group', 'Colour by', 'c?', /group|type|segment|region|sector/i], ['label', 'Point label', 'c?', /name|label|item|company|country/i]] },
   xyz: { name: 'Three numbers per row', roles: [['x', 'X', 'n', /^x$/i], ['y', 'Y', 'n', /^y$/i], ['z', 'Z', 'n', /^z$/i], ['group', 'Colour by', 'c?', /group|type/i]] },
   dist: { name: 'Raw observations', roles: [['vals', 'Measurements', 'n*']] },

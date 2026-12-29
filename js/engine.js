@@ -26,8 +26,8 @@ CK.cut = (s, max, size, font) => { s = String(s); if (CK.tw(s, size, font) <= ma
 CK.tipHTML = (title, rows, note) => `<div style="font-weight:650;margin-bottom:${rows.length ? 5 : 0}px">${CK.esc(title)}</div>` + rows.map(r => `<div style="display:flex;gap:18px;justify-content:space-between;align-items:baseline;line-height:1.55"><span>${r[2] ? `<i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;background:${CK.esc(r[2])}"></i>` : ''}${CK.esc(r[0])}</span><b style="font-weight:650;font-variant-numeric:tabular-nums">${CK.esc(r[1])}</b></div>`).join('') + (note ? `<div style="margin-top:5px;opacity:.75;max-width:240px;white-space:normal">${CK.esc(note)}</div>` : '');
 
 CK.ctx = (d, W, H, mode = {}) => {
-  const Ty = CK.types[d.type], S = { ...CK.defStyle, ...d.style }, c = { d, Ty, S, W, H, thumb: !!mode.thumb, still: !!mode.still, derived: null, out: {} };
-  const bg = S.bg === 'auto' ? (mode.dark ? '#201d26' : '#ffffff') : S.bg === 'clear' ? 'transparent' : S.bg, dark = c.dark = bg === 'transparent' ? !!mode.dark : CK.col.lum(bg) < .3;
+  const Ty = CK.types[d.type], S = { ...CK.defStyle, ...d.style }, c = { d, Ty, S, W, H, thumb: !!mode.thumb, still: !!mode.still, edit: !!mode.edit, derived: null, out: {} };
+  const auto = mode.sheet || (mode.dark ? '#201d26' : '#ffffff'), bg = S.bg === 'auto' ? auto : S.bg === 'clear' ? 'transparent' : S.bg, dark = c.dark = bg === 'transparent' ? !!mode.dark : CK.col.lum(bg) < .3;
   const base = bg === 'transparent' ? (dark ? '#201d26' : '#ffffff') : bg;
   c.T = dark ? { bg, base, ink: '#f4f1f6', muted: '#b3acba', grid: CK.col.mix(base, '#ffffff', .13), line: CK.col.mix(base, '#ffffff', .35), up: '#1fb39f', down: '#ef6586', soft: CK.col.mix(base, '#ffffff', .07) }
     : { bg, base, ink: '#1b1820', muted: '#625c69', grid: CK.col.mix(base, '#1b1820', .1), line: CK.col.mix(base, '#1b1820', .4), up: '#0b8a7a', down: '#d3305a', soft: CK.col.mix(base, '#1b1820', .045) };
@@ -56,36 +56,46 @@ CK.ctx = (d, W, H, mode = {}) => {
   c.catCol = i => c.colr(c.cats[i], i);
   c.groups = () => { if (!c.has('group')) return [['', c.idx.map((_, i) => i), c.colr(c.t.cols[m.y] || 'Points', 0)]]; const g = new Map(); c.col('group').forEach((v, i) => { const k = String(v ?? 'Other'); g.has(k) || g.set(k, []); g.get(k).push(i); }); return [...g].map(([k, a], i) => [k, a, c.colr(k, i)]); };
 
-  /* Room for the title, legend and source line. */
+  /* Room for the title, legend and source line. Anything the person has dragged leaves the flow (d.lay), and the plot
+     then takes the space that is really free. c.hit records where each piece of text ended up, for the editing mode. */
+  const LY = c.thumb ? {} : d.lay || {}, TX = c.thumb ? {} : d.tx || {}; c.hit = []; c.left = 0;
+  c.tx1 = (k, size, weight, color) => { const q = TX[k] || {}; return { fontSize: +(q.size || size), fontWeight: q.bold === undefined ? weight : q.bold ? 700 : 400, fontStyle: q.italic ? 'italic' : 'normal', color: q.color || color, fontFamily: CK.fonts[q.font] || c.font }; };
   c.layout = (legend, o = {}) => {
     const pad = c.thumb ? 6 : 18, titles = []; let y = c.thumb ? 6 : 16;
-    c.pad = pad; c.leg = legend = (legend || []).filter(x => x !== ''); const showLeg = !c.thumb && legend.length > 1 && S.legend !== 'none';
+    c.pad = c.left = pad; c.leg = legend = (legend || []).filter(x => x !== ''); const showLeg = !c.thumb && legend.length > 1 && S.legend !== 'none', moved = []; let bottom = c.thumb ? 6 : 14, right = pad, left = pad;
+    const say = (k, text, st, lh, flow) => { const mx = LY[k] && LY[k].w ? LY[k].w * W : LY[k] && LY[k].x !== undefined ? Math.max(90, W - LY[k].x * W - 8) : W - pad * 2, L = CK.wrap(text, mx, st.fontSize, st.fontFamily, st.fontWeight), w = Math.max(...L.map(l => CK.tw(l, st.fontSize, st.fontFamily, st.fontWeight))), h = L.length * lh, at = LY[k] && LY[k].x !== undefined ? { x: LY[k].x * W, y: LY[k].y * H, own: 1 } : flow(w, h), al = at.own ? (TX[k] || {}).align || 'left' : at.al || 'left'; titles.push({ text: L.join('\n'), left: at.x + (al === 'center' ? w / 2 : al === 'right' ? w : 0), top: at.y, padding: 0, textAlign: al, textStyle: { ...st, lineHeight: lh } }); const q = { k, x: at.x, y: at.y, w, h, text, st }; c.hit.push(q); if (at.own) moved.push(q); return at.own ? 0 : h; };
+    /* Whatever was dragged keeps its place; the plot steps aside unless told to stay under it. */
+    const aside = () => { for (const q of moved.splice(0)) { if ((LY[q.k] || {}).over) continue; const b = q.y + q.h, r = q.x + q.w; if (b <= H * .34) y = Math.max(y, b + 10); else if (q.y >= H * .7) bottom = Math.max(bottom, H - q.y + 8); else if (r <= W * .3) left = Math.max(left, r + 12); else if (q.x >= W * .7) right = Math.max(right, W - q.x + 12); } };
     if (!c.thumb) {
-      const al = S.talign, put = (text, size, weight, color, lh) => { const L = CK.wrap(text, W - pad * 2, size, c.font, weight); titles.push({ text: L.join('\n'), left: al === 'center' ? 'center' : pad, top: y, padding: 0, textStyle: { fontSize: size, fontWeight: weight, color, lineHeight: lh, fontFamily: c.font } }); y += L.length * lh; };
-      if (d.title) { put(d.title, S.tsize, 650, T.ink, Math.round(S.tsize * 1.2)); y += 3; }
-      if (d.sub) put(d.sub, S.fsize + 1, 400, T.muted, Math.round((S.fsize + 1) * 1.4));
-      if (d.title || d.sub) y += 10;
+      const top = w => { const al = S.talign === 'center' ? 'center' : 'left'; return { x: al === 'center' ? (W - w) / 2 : pad, y, al }; }; let any = false;
+      if (d.title) { const t = c.tx1('title', S.tsize, 650, T.ink), h = say('title', d.title, t, Math.round(t.fontSize * 1.2), top); y += h ? h + 3 : 0; any = !!h; }
+      if (d.sub) { const t = c.tx1('sub', S.fsize + 1, 400, T.muted), h = say('sub', d.sub, t, Math.round(t.fontSize * 1.4), top); y += h; any = any || !!h; }
+      if (any) y += 10;
     }
-    let bottom = c.thumb ? 6 : 14, right = pad;
-    if (!c.thumb && d.source) { titles.push({ text: CK.cut((/^(source|sample|note)/i.test(d.source) ? '' : 'Source: ') + d.source, W - pad * 2, S.fsize - 1, c.font), left: pad, bottom: 12, padding: 0, textStyle: { fontSize: S.fsize - 1, fontWeight: 400, color: T.muted, fontFamily: c.font } }); bottom += S.fsize + 10; }
+    if (!c.thumb && d.source) { const t = c.tx1('source', S.fsize - 1, 400, T.muted), h = say('source', CK.cut((/^(source|sample|note|calculated|from) ?/i.test(d.source) ? '' : 'Source: ') + d.source, W - pad * 2, t.fontSize, t.fontFamily), t, Math.round(t.fontSize * 1.2), (w, h) => ({ x: pad, y: H - 10 - h })); if (h) bottom += t.fontSize + 11; }
     if (showLeg) {
-      const base = { type: 'scroll', data: legend.map(n => ({ name: n })), icon: o.icon || 'roundRect', itemWidth: 12, itemHeight: 12, itemGap: 16, padding: 0, textStyle: { color: T.ink, fontSize: S.fsize, fontFamily: c.font }, pageTextStyle: { color: T.muted }, pageIconColor: T.ink, inactiveColor: T.line, selected: d.sel || undefined };
-      if (S.legend === 'right' && W > 460) { const w = Math.min(W * .28, Math.max(...legend.map(n => CK.tw(n, S.fsize, c.font))) + 28); c.out.legend = { ...base, orient: 'vertical', right: pad, top: y + 4, width: w, bottom: bottom }; right += w + 14; }
-      else if (S.legend === 'bottom') { c.out.legend = { ...base, left: S.talign === 'center' ? 'center' : pad, bottom: bottom + 2, width: W - pad * 2 }; bottom += S.fsize + 18; }
-      else { c.out.legend = { ...base, left: S.talign === 'center' ? 'center' : pad, top: y, width: W - pad * 2 }; y += S.fsize + 15; }
+      const lt = c.tx1('legend', S.fsize, 400, T.ink), ws = legend.map(n => CK.tw(n, lt.fontSize, lt.fontFamily, lt.fontWeight) + 34), vert = S.legend === 'right' && W > 460, base = { type: 'scroll', data: legend.map(n => ({ name: n })), icon: o.icon || 'roundRect', itemWidth: 12, itemHeight: 12, itemGap: 16, padding: 0, textStyle: lt, pageTextStyle: { color: T.muted }, pageIconColor: T.ink, inactiveColor: T.line, selected: d.sel || undefined }, box = q => { const w = vert ? Math.max(...ws) - 8 : Math.min(W - pad * 2, st0(ws) - 16), h = vert ? legend.length * (lt.fontSize * 1.25 + 14) - 14 : lt.fontSize * 1.3; c.hit.push(q = { k: 'legend', x: q.x === 'center' ? (W - w) / 2 : q.x, y: q.y, w, h }); return q; }, st0 = a => a.reduce((p, q) => p + q, 0);
+      if (LY.legend && LY.legend.x !== undefined) { const q = box({ x: LY.legend.x * W, y: LY.legend.y * H }); c.out.legend = { ...base, orient: vert ? 'vertical' : 'horizontal', left: q.x, top: q.y, ...(vert ? { height: Math.min(q.h + 4, H - q.y) } : { width: Math.min(q.w + 20, W - q.x) }) }; moved.push(q); }
+      else if (vert) { const w = Math.min(W * .28, Math.max(...ws) - 6); c.out.legend = { ...base, orient: 'vertical', right: pad, top: y + 4, width: w, bottom: bottom }; right += w + 14; box({ x: W - pad - w, y: y + 4 }); }
+      else if (S.legend === 'bottom') { const ctr = S.talign === 'center'; c.out.legend = { ...base, left: ctr ? 'center' : pad, bottom: bottom + 2, width: W - pad * 2 }; box({ x: ctr ? 'center' : pad, y: H - bottom - 2 - lt.fontSize * 1.3 }); bottom += lt.fontSize + 18; }
+      else { const ctr = S.talign === 'center'; c.out.legend = { ...base, left: ctr ? 'center' : pad, top: y, width: W - pad * 2 }; box({ x: ctr ? 'center' : pad, y }); y += lt.fontSize + 15; }
     }
+    aside();
     if (o.axes && !c.thumb) {
-      const at = { fontSize: S.fsize, fontWeight: 500, color: T.muted, fontFamily: c.font };
-      if (S.yTitle || S.y2Title) { if (S.yTitle) titles.push({ text: S.yTitle, left: pad, top: y, padding: 0, textStyle: at }); if (S.y2Title) titles.push({ text: S.y2Title, right: right, top: y, padding: 0, textStyle: { ...at, align: 'right' } }); y += S.fsize + 11; } else y += 6;
-      if (S.zoom && !o.nozoom) bottom += 38;
-      if (S.xTitle) { titles.push({ text: S.xTitle, left: 'center', bottom: bottom - 2 - (S.zoom && !o.nozoom ? 38 : 0) + (S.zoom && !o.nozoom ? 38 : 0), padding: 0, textStyle: { ...at, align: 'center' } }); bottom += S.fsize + 9; }
+      const z = S.zoom && !o.nozoom ? 38 : 0; let hy = 0; const up = k => (TX[k] || {}).turn;
+      for (const [k, side] of [['yTitle', 0], ['y2Title', 1]]) if (S[k]) { const t = c.tx1(k, S.fsize, 500, T.muted); if (up(k) && !(LY[k] && LY[k].x !== undefined)) { const w = CK.tw(S[k], t.fontSize, t.fontFamily, t.fontWeight); (c.turned ||= []).push({ k, side, w, t, text: S[k] }); if (side) right += t.fontSize + 10; else left += t.fontSize + 10; } else hy = Math.max(hy, say(k, S[k], t, Math.round(t.fontSize * 1.25), w => ({ x: side ? W - right - w : pad, y }))); }
+      y += hy ? hy + 7 : 6; bottom += z;
+      if (S.xTitle) { const t = c.tx1('xTitle', S.fsize, 500, T.muted), h = say('xTitle', S.xTitle, t, Math.round(t.fontSize * 1.25), (w, h) => ({ x: (left + W - right - w) / 2, y: H - bottom - h + 4 })); if (h) bottom += t.fontSize + 9; }
+      if (S.dtable && c.ser && !Ty.h && Ty.shape === 'cat') { c.dt = c.ser.length * (S.fsize + 11) + 6; bottom += c.dt; left += Math.max(0, Math.min(W * .24, Math.max(...c.ser.map(s => CK.tw(s.name, S.fsize, c.font))) + 24 - S.fsize * 3.4)); }
     }
-    c.out.title = titles; c.top = y; c.bottom = bottom; c.right = right;
-    c.box = { x: pad, y, w: Math.max(40, W - pad - right), h: Math.max(40, H - y - bottom) }; c.box.cx = c.box.x + c.box.w / 2; c.box.cy = c.box.y + c.box.h / 2; c.box.r = Math.min(c.box.w, c.box.h) / 2;
+    aside();
+    const P = LY.plot; if (P) { left = P.x * W; y = P.y * H; right = W - (P.x + P.w) * W; bottom = H - (P.y + P.h) * H; }
+    c.out.title = titles; c.top = y; c.bottom = bottom; c.right = right; c.left = left;
+    c.box = { x: left, y, w: Math.max(40, W - left - right), h: Math.max(40, H - y - bottom) }; c.box.cx = c.box.x + c.box.w / 2; c.box.cy = c.box.y + c.box.h / 2; c.box.r = Math.min(c.box.w, c.box.h) / 2;
     return c.box;
   };
   c.txt = (o = {}) => ({ color: T.ink, fontSize: S.lsize, fontFamily: c.font, ...o });
-  c.grid = (o = {}) => ({ left: c.pad, right: c.right + (c.thumb ? 0 : Ty.h ? 22 : 6), top: c.top + (c.thumb ? 0 : 4), bottom: c.bottom, containLabel: !c.thumb, ...o });
+  c.grid = (o = {}) => ({ left: c.left, right: c.right + (c.thumb ? 0 : Ty.h ? 22 : 6), top: c.top + (c.thumb ? 0 : 4), bottom: c.bottom, containLabel: !c.thumb, ...o });
   c.av = (o = {}) => { const log = S.log && !o.nolog; const lim = o.free ? {} : { ...(S.yMin !== '' && S.yMin != null ? { min: +S.yMin } : {}), ...(S.yMax !== '' && S.yMax != null ? { max: +S.yMax } : {}) }; return { type: log ? 'log' : 'value', axisLabel: { show: !c.thumb, color: T.muted, fontSize: S.fsize, fontFamily: c.font, formatter: o.fmt || (v => c.f(v)), hideOverlap: true }, splitLine: { show: !c.thumb && (o.line !== undefined ? o.line : S.grid === 'y' || S.grid === 'both'), lineStyle: { color: T.grid } }, axisLine: { show: false, lineStyle: { color: T.line } }, axisTick: { show: false }, splitNumber: o.split || 5, axisPointer: { label: { formatter: p => (o.fmt || c.f)(+p.value) } }, ...lim, ...(o.x || {}) }; };
   c.ac = (data, o = {}) => ({ type: 'category', data, axisLabel: { show: !c.thumb, color: o.h ? T.ink : T.muted, fontSize: S.fsize, fontFamily: c.font, hideOverlap: true, rotate: S.rot === 'auto' || o.h ? 0 : +S.rot, ...(o.h ? { ...(Math.max(...data.map(x => CK.tw(x, S.fsize, c.font))) > W * .34 ? { width: Math.ceil(W * .34), overflow: 'break', lineHeight: S.fsize * 1.25 } : {}), interval: data.length < 40 ? 0 : 'auto' } : data.length <= 12 ? { hideOverlap: S.rot === 'auto' } : {}), ...(o.label || {}) }, splitLine: { show: !c.thumb && (S.grid === 'x' || S.grid === 'both'), lineStyle: { color: T.grid } }, axisLine: { show: S.axisLine, lineStyle: { color: c.thumb ? T.grid : T.line }, onZero: o.onZero ?? true }, axisTick: { show: false }, boundaryGap: o.gap ?? true, inverse: !!o.inverse, ...(o.x || {}) });
   c.autoRot = (cats, w) => { if (S.rot !== 'auto' || c.thumb) return; const each = w / cats.length, mx = Math.max(...cats.map(x => CK.tw(x, S.fsize, c.font))); if (mx > each * 1.02 && cats.length <= 26) S.rot = mx > each * 2.4 || mx > 70 ? 40 : 30; else S.rot = 0; };
@@ -168,5 +178,7 @@ CK.build = (d, W, H, mode = {}) => {
     CK.annotate(c, opt);
   }
   if (S.hatch) opt.aria = { enabled: true, decal: { show: true } };
+  if (mode.see && S.bg === 'auto') opt.backgroundColor = 'transparent';
+  if (CK.finish) CK.finish(c, opt);
   c.opt = opt; return { opt, c };
 };
