@@ -1,6 +1,6 @@
 # Chhok
 
-A data analysis workspace (55 procedures, recorded cleaning steps, reports, code) and a graph studio (133 charts, 18 tables, an editing mode, small graphs inside graphs, a wiki, a computed interpretation, exports) and a Tables page with pivots and 12 other kinds of table. Plain HTML, CSS and JavaScript: no build step, no server, no account.
+A data analysis workspace (55 procedures, recorded cleaning steps, reports, code) and a graph studio (135 charts, 18 tables, an editing mode with shapes, snapping arrows and growth arrows, maps of every country, a wiki, a computed interpretation, exports) and a Tables page with pivots and 12 other kinds of table. Plain HTML, CSS and JavaScript: no build step, no server, no account.
 
 ## Put it online
 
@@ -27,11 +27,13 @@ Each visitor can change the theme, light or dark, colours, glass blur, corners a
 | `js/core.js` | Numbers, statistics, palettes, matching columns to charts |
 | `js/settings.js` | Themes, colours and the settings window |
 | `js/engine.js` | Layout, axes, tooltips, layers, marks on charts |
-| `js/format.js` | Axes, trendlines, error bars, point formats, text and small graphs inside a graph |
+| `js/format.js` | Axes, trendlines, error bars, growth arrows, shapes, connecting arrows, highlight, point formats and small graphs inside a graph |
+| `js/focus.js` | Choosing rows, columns and marks: percentile card, position on the graph, long-hover details, the bar of actions |
 | `js/charts-1.js` | Compare, change over time, parts of a whole |
-| `js/charts-2.js` | Distribution, relationship, flow, single numbers, maps, 3D, words |
+| `js/charts-2.js` | Distribution, relationship, flow, single numbers, 3D, words |
 | `js/charts-3.js` | Finance, economics, maths and science |
 | `js/charts-4.js` | Dendrogram and biplot |
+| `js/maps.js` | All maps: world, countries, cities, Bangladesh |
 | `js/tables.js` | Table types |
 | `js/samples.js` | Example data, all invented |
 | `js/wiki.js` | Wiki text, one line per type |
@@ -44,6 +46,7 @@ Each visitor can change the theme, light or dark, colours, glass blur, corners a
 | `js/tabs.js` | The Tables page and pivots |
 | `js/explain.js` | What each statistic means, for tooltips |
 | `js/lab.js` | My Data, Analyze and Report |
+| `js/fill.js` | Adding columns and rows by a rule, such as first 40 male, rest female |
 | `js/steps.js` | Cleaning steps and formulas, each with its pandas and R code |
 | `js/stat.js` | Statistics: distributions, tests, regression, factors, time series |
 | `js/ml.js` | Machine learning, clustering, basket rules |
@@ -51,7 +54,7 @@ Each visitor can change the theme, light or dark, colours, glass blur, corners a
 | `js/work.js` | Runs analyses in the background |
 | `js/report.js` | Reports in Word, PDF, PowerPoint, Excel and HTML, and the code page |
 | `js/demo.js` | Example tables for My Data, all invented |
-| `maps/` | World, and Bangladesh districts and divisions |
+| `maps/` | `world.json`; `regions-*.json`, one per continent, loaded when a country is opened; `cities.json`; Bangladesh districts and divisions |
 | `lib/` | Libraries |
 | `thumbs/`, `icons/` | 3D thumbnails and app icons |
 | `manifest.json`, `sw.js` | Installing, and working offline |
@@ -78,4 +81,4 @@ Saved charts and analyses live in the browser on that device. Export, Whole proj
 
 ## Credits
 
-Apache ECharts 6.0.0 (Apache 2.0), ECharts GL 2.0.9 (BSD), JSZip 3.10.1 (MIT), jsPDF 2.5.2 (MIT), PptxGenJS 3.12.0 (MIT), Anek by Ek Type (OFL). Bangladesh boundaries: geoBoundaries, CC BY 4.0, simplified, with underlying data from the Bangladesh Bureau of Statistics and OCHA. World boundaries: Natural Earth, public domain.
+Apache ECharts 6.0.0 (Apache 2.0), ECharts GL 2.0.9 (BSD), JSZip 3.10.1 (MIT), jsPDF 2.5.2 (MIT), PptxGenJS 3.12.0 (MIT), Anek by Ek Type (OFL). Bangladesh boundaries: geoBoundaries, CC BY 4.0, simplified, with underlying data from the Bangladesh Bureau of Statistics and OCHA. World and regional boundaries: Natural Earth, public domain; borders are drawn as they are held on the ground, which is not a statement on any dispute. Cities: GeoNames, CC BY 4.0, shortened to the largest per country.

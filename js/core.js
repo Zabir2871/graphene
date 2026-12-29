@@ -135,7 +135,7 @@ CK.shapes = {
   interval: { name: 'Estimate with a low and a high', roles: [['cat', 'Item', 'c'], ['mid', 'Middle', 'n?', /mid|mean|base|estimate|value|average/i], ['low', 'Low', 'n', /low|min|start/i], ['high', 'High', 'n', /high|max|end/i]] },
   target: { name: 'Actual against target', roles: [['cat', 'Measure', 'c'], ['val', 'Actual', 'n', /actual|value|score|current/i], ['target', 'Target', 'n?', /target|goal|budget/i], ['max', 'Scale maximum', 'n?', /max|full|scale/i]] },
   words: { name: 'Words and weights', roles: [['cat', 'Word', 'c'], ['val', 'Weight', 'n']] },
-  geo: { name: 'Places and values', roles: [['cat', 'Place', 'c', /country|place|district|division|name/i], ['val', 'Value', 'n']] },
+  geo: { name: 'Places and values', roles: [['cat', 'Place', 'c', /country|nation|place|district|division|state|province|city|town|region|name/i], ['val', 'Value', 'n?'], ['sub', 'City or region inside it', 'c?', /city|town|region|state|province|district|division/i], ['lat', 'Latitude', 'n?', /^lat/i], ['lon', 'Longitude', 'n?', /^(lon|lng)/i]] },
   time: { name: 'Dates and events', roles: [['cat', 'Event', 'c', /event|name|milestone/i], ['date', 'Date', 'd', /date|when|day/i]] },
   fn: { name: 'A formula', roles: [] },
   any: { name: 'Any table', roles: [] }
@@ -165,6 +165,7 @@ CK.autoMap = (t, shape, given = {}) => {
     else if (g === '') map[k] = -1;
     else if (at(g) >= 0) { map[k] = at(g); used.add(at(g)); }
   }
+  if (shape === 'geo' && map.cat === undefined) { const i = t.cols.findIndex((c, j) => !isN[j] && /country|nation/i.test(c)); if (i >= 0) { map.cat = i; used.add(i); } }
   const fits = (i, c) => c === 'n' ? isN[i] : c === 'd' ? isD[i] : true;
   for (const [k, , kind, re] of roles) if (map[k] === undefined && re && !kind.includes('*')) { const i = t.cols.findIndex((c, j) => !used.has(j) && re.test(String(c).trim()) && fits(j, kind[0]) && !(kind === 'c?' && isN[j])); if (i >= 0) { map[k] = i; used.add(i); } }
   for (const [k, , kind] of roles) {

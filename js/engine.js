@@ -26,7 +26,7 @@ CK.cut = (s, max, size, font) => { s = String(s); if (CK.tw(s, size, font) <= ma
 CK.tipHTML = (title, rows, note) => `<div style="font-weight:650;margin-bottom:${rows.length ? 5 : 0}px">${CK.esc(title)}</div>` + rows.map(r => `<div style="display:flex;gap:18px;justify-content:space-between;align-items:baseline;line-height:1.55"><span>${r[2] ? `<i style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:7px;background:${CK.esc(r[2])}"></i>` : ''}${CK.esc(r[0])}</span><b style="font-weight:650;font-variant-numeric:tabular-nums">${CK.esc(r[1])}</b></div>`).join('') + (note ? `<div style="margin-top:5px;opacity:.75;max-width:240px;white-space:normal">${CK.esc(note)}</div>` : '');
 
 CK.ctx = (d, W, H, mode = {}) => {
-  const Ty = CK.types[d.type], S = { ...CK.defStyle, ...d.style }, c = { d, Ty, S, W, H, thumb: !!mode.thumb, still: !!mode.still, edit: !!mode.edit, derived: null, out: {} };
+  const Ty = CK.types[d.type], S = { ...CK.defStyle, ...d.style }, c = { d, Ty, S, W, H, thumb: !!mode.thumb, still: !!mode.still, edit: !!mode.edit, focus: mode.focus || null, derived: null, out: {} };
   const auto = mode.sheet || (mode.dark ? '#201d26' : '#ffffff'), bg = S.bg === 'auto' ? auto : S.bg === 'clear' ? 'transparent' : S.bg, dark = c.dark = bg === 'transparent' ? !!mode.dark : CK.col.lum(bg) < .3;
   const base = bg === 'transparent' ? (dark ? '#201d26' : '#ffffff') : bg;
   c.T = dark ? { bg, base, ink: '#f4f1f6', muted: '#b3acba', grid: CK.col.mix(base, '#ffffff', .13), line: CK.col.mix(base, '#ffffff', .35), up: '#1fb39f', down: '#ef6586', soft: CK.col.mix(base, '#ffffff', .07) }
@@ -135,16 +135,16 @@ CK.annotate = (c, opt) => {
   const host = {};
   const h = c.Ty.h, v = h ? 'xAxis' : 'yAxis', k = h ? 'yAxis' : 'xAxis', T = c.T, L = [], B = [], P = [];
   const lab = (t, color) => ({ show: !!t, formatter: () => t, color, fontSize: c.S.lsize, fontFamily: c.font, fontWeight: 600, position: h ? (opt.yAxis && opt.yAxis.inverse ? 'start' : 'end') : 'insideEndTop' });
-  for (const a of A) {
+  let ai = -1; for (const a of A) { ai++;
     const color = a.color || T.ink, ls = { color, width: 1.6, type: 'dashed' };
-    if (a.t === 'line' && CK.num(a.v) != null) L.push({ [v]: CK.num(a.v), label: lab(a.label || c.f(CK.num(a.v)), color), lineStyle: ls });
-    if (a.t === 'avg' && c.ser) { const s = c.ser.find(s => s.name === a.s) || c.ser[0], m = CK.st.mean(s.vals.filter(x => x != null)); L.push({ [v]: m, label: lab((a.label || 'Average') + ' ' + c.f(+m.toPrecision(5)), color), lineStyle: ls }); }
-    if (a.t === 'at' && a.v !== '' && a.v != null) { const val = opt[k] && [].concat(opt[k])[0].type === 'category' ? String(a.v) : CK.num(a.v); if (val != null) L.push({ [k]: val, label: { ...lab(a.label || String(a.v), color), position: 'insideEndTop', rotate: 0 }, lineStyle: ls }); }
-    if (a.t === 'band' && CK.num(a.v) != null && CK.num(a.v2) != null) B.push([{ [v]: CK.num(a.v), itemStyle: { color: CK.col.a(a.color || c.pal[0], .13) }, label: { show: !!a.label, formatter: () => a.label, position: 'insideTopLeft', color: T.ink, fontSize: c.S.lsize, fontFamily: c.font } }, { [v]: CK.num(a.v2) }]);
-    if (a.t === 'note' && a.label) P.push({ coord: h ? [CK.num(a.v2) || 0, String(a.v)] : [String(a.v), CK.num(a.v2) || 0], value: a.label, label: { formatter: () => a.label } });
+    if (a.t === 'line' && CK.num(a.v) != null) L.push({ ai, [v]: CK.num(a.v), label: lab(a.label || c.f(CK.num(a.v)), color), lineStyle: ls });
+    if (a.t === 'avg' && c.ser) { const s = c.ser.find(s => s.name === a.s) || c.ser[0], m = CK.st.mean(s.vals.filter(x => x != null)); L.push({ ai, [v]: m, label: lab((a.label || 'Average') + ' ' + c.f(+m.toPrecision(5)), color), lineStyle: ls }); }
+    if (a.t === 'at' && a.v !== '' && a.v != null) { const val = opt[k] && [].concat(opt[k])[0].type === 'category' ? String(a.v) : CK.num(a.v); if (val != null) L.push({ ai, [k]: val, label: { ...lab(a.label || String(a.v), color), position: 'insideEndTop', rotate: 0 }, lineStyle: ls }); }
+    if (a.t === 'band' && CK.num(a.v) != null && CK.num(a.v2) != null) B.push([{ ai, [v]: CK.num(a.v), itemStyle: { color: CK.col.a(a.color || c.pal[0], .13) }, label: { show: !!a.label, formatter: () => a.label, position: 'insideTopLeft', color: T.ink, fontSize: c.S.lsize, fontFamily: c.font } }, { [v]: CK.num(a.v2) }]);
+    if (a.t === 'note' && a.label) P.push({ ai, coord: h ? [CK.num(a.v2) || 0, String(a.v)] : [String(a.v), CK.num(a.v2) || 0], value: a.label, label: { formatter: () => a.label } });
   }
-  if (L.length) host.markLine = { silent: true, symbol: 'none', data: L, animation: false };
-  if (B.length) host.markArea = { silent: true, data: B };
+  if (L.length) host.markLine = { silent: !c.edit, symbol: 'none', data: L, animation: false };
+  if (B.length) host.markArea = { silent: !c.edit, data: B };
   if (P.length || L.length || B.length) opt.series = [].concat(opt.series, host);
   if (P.length) host.markPoint = { symbol: 'circle', symbolSize: 11, itemStyle: { color: T.ink }, data: P, label: { position: 'top', color: T.ink, backgroundColor: T.base, borderColor: T.line, borderWidth: 1, borderRadius: 4, padding: [5, 8], fontSize: c.S.lsize, fontFamily: c.font } };
   const at = L.map(l => l[v]).concat(B.flatMap(b => b.map(q => q[v]))).filter(x => typeof x === 'number'), cat = [].concat(opt[k])[0].type === 'category', o = cat ? 0 : P.length ? P[0].coord[h ? 1 : 0] : null;
