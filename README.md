@@ -20,7 +20,7 @@ Each visitor can change the theme, light or dark, colours, glass blur, corners a
 |---|---|
 | `index.html` | Page frame and icons |
 | `app.config.js` | Name, menus and first-visit look. The file to edit |
-| `css/app.css` | All of the look, for desktop and phone |
+| `css/app.css` | The look, for desktop and phone. The colours, corners and spacing are the variables at the top |
 | `css/lab.css` | The look of My Data, Analyze, Graph, Tables and Report |
 | `css/edit.css` | The look of the editing mode |
 | `css/fonts.css`, `fonts/` | Anek, Latin and Bangla |
@@ -46,6 +46,7 @@ Each visitor can change the theme, light or dark, colours, glass blur, corners a
 | `js/tabs.js` | The Tables page and pivots |
 | `js/explain.js` | What each statistic means, for tooltips |
 | `js/lab.js` | My Data, Analyze and Report |
+| `js/start.js` | The blank sheet that a page shows before it has a table |
 | `js/fill.js` | Adding columns and rows by a rule, such as first 40 male, rest female |
 | `js/steps.js` | Cleaning steps and formulas, each with its pandas and R code |
 | `js/stat.js` | Statistics: distributions, tests, regression, factors, time series |
